@@ -8,3 +8,4 @@ my_voice.wav
 *.mov
 clips/
 .DS_Store
+pronunciations.txt

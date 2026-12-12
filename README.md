@@ -65,6 +65,23 @@ onto following lines until the next timestamp.
 - A JSON script (`{"lines": [{"start": 0.8, "end": 6.3, "text": "..."}]}`) also works.
 - See `example_script.txt`.
 
+## Pronunciations
+
+Chatterbox has no phoneme input, so you fix a mispronounced word by respelling it. Put `term = respelling`
+lines in a file:
+
+```
+Legl = Legal
+SQL = sequel
+Worcestershire = Wooster-shur
+```
+
+- Copy `pronunciations.example.txt` to `pronunciations.txt` (git-ignored). `vo` reads the one beside itself and
+  the one in your current folder automatically; add more with `-p FILE`. Later files override earlier ones.
+- Matches are whole words, case-insensitive, and the longest term wins. Your script is not changed, only what
+  the voice is given. Each line printed by `vo` shows what was respelled.
+- These are respellings, so audition and adjust: `echo "[0] Say the term in a sentence." | vo -o test.wav`
+
 ## Tuning
 
 - `--cfg-weight 0.3`: slower, more deliberate pacing (default 0.5).

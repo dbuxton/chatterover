@@ -123,6 +123,43 @@ def finalize(lines, video_len, gap):
     return lines
 
 
+# ---------- pronunciations ----------
+
+def load_pronunciations(paths):
+    """Read 'term = respelling' lines. Later files override earlier ones. Returns {lowercase term: respelling}."""
+    table = {}
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        for n, raw in enumerate(open(path, encoding="utf-8"), 1):
+            s = raw.strip()
+            if not s or s.startswith("#"):
+                continue
+            if "=" not in s:
+                die(f"{path} line {n}: expected 'term = how to say it', got {s[:40]!r}")
+            term, _, said = s.partition("=")
+            term, said = term.strip(), said.strip()
+            if not term or not said:
+                die(f"{path} line {n}: both sides of '=' are needed")
+            table[term.lower()] = said
+    return table
+
+
+def apply_pronunciations(text, table):
+    """Replace whole-word, case-insensitive matches in one pass. Returns (new text, list of (term, respelling))."""
+    if not table:
+        return text, []
+    terms = sorted(table, key=len, reverse=True)  # longest first, so 'Deliver Pro' beats 'Deliver'
+    pattern = re.compile(r"(?<!\w)(" + "|".join(re.escape(t) for t in terms) + r")(?!\w)", re.IGNORECASE)
+    used = []
+
+    def swap(m):
+        said = table[m.group(1).lower()]
+        used.append((m.group(1), said))
+        return said
+    return pattern.sub(swap, text), used
+
+
 # ---------- engines ----------
 
 def trim_silence(path):
@@ -230,13 +267,16 @@ def main():
     ap.add_argument("--cfg-weight", type=float, default=0.5, help="lower (~0.3) = slower, more deliberate pacing")
     ap.add_argument("--max-speedup", type=float, default=1.12, help="most a long line may be sped up (default 1.12)")
     ap.add_argument("--gap", type=float, default=0.2, help="silence left before the next line when no end is given")
+    ap.add_argument("-p", "--pronounce", action="append", default=[], metavar="FILE",
+                    help="pronunciation file of 'term = respelling' lines (repeatable). "
+                         "pronunciations.txt beside vo and in the current folder are read automatically")
     ap.add_argument("--strict", action="store_true", help="exit with an error if any line overruns its slot")
     a = ap.parse_args()
 
     lines = load_script(a.script)
-    video_len = duration(a.video) if a.video else None
     if a.video and not os.path.exists(a.video):
         die(f"video not found: {a.video}")
+    video_len = duration(a.video) if a.video else None
     out = a.out or (os.path.splitext(a.video)[0] + "-vo.mp4" if a.video else "voiceover.wav")
     audio_only = os.path.splitext(out)[1].lower() in AUDIO_EXTS
     if not a.video and not audio_only:
@@ -245,6 +285,14 @@ def main():
         die("with --video the output should be a video file such as .mp4")
     lines = finalize(lines, video_len, a.gap)
 
+    pron_files = [os.path.join(HERE, "pronunciations.txt"), os.path.join(os.getcwd(), "pronunciations.txt"), *a.pronounce]
+    for p in a.pronounce:
+        if not os.path.exists(p):
+            die(f"pronunciation file not found: {p}")
+    table = load_pronunciations(pron_files)
+    for l in lines:
+        l["spoken"], l["respelled"] = apply_pronunciations(l["text"], table)
+
     engine = (DryEngine() if a.engine == "dry" else
               OpenAIEngine(a.voice, a.instructions) if a.engine == "openai" else
               LocalEngine(a.sample, a.device, a.exaggeration, a.cfg_weight))
@@ -252,10 +300,10 @@ def main():
 
     inputs, filters, labels, ends, overruns = [], [], [], [], 0
     for i, l in enumerate(lines):
-        key = hashlib.sha1(json.dumps([l["text"], engine.tag]).encode()).hexdigest()[:16]
+        key = hashlib.sha1(json.dumps([l["spoken"], engine.tag]).encode()).hexdigest()[:16]
         clip = os.path.join(CACHE, f"{key}.wav")
         if not os.path.exists(clip):
-            engine.synth(l["text"], clip)
+            engine.synth(l["spoken"], clip)
         d = duration(clip)
         slot = (l["end"] - l["start"]) if l["end"] is not None else None
         tempo = max(1.0, d / slot) if slot else 1.0
@@ -266,6 +314,9 @@ def main():
             overruns += 1
         print(f"[{l['start']:6.1f}s] {l['id']}  {d:5.2f}s" + (f" in {slot:4.1f}s slot" if slot else " (open-ended)")
               + f"  {note}", file=sys.stderr, flush=True)
+        if l["respelled"]:
+            swaps = ", ".join(f"{t} -> {s}" for t, s in dict.fromkeys(l["respelled"]))
+            print(f"           said as: {swaps}", file=sys.stderr, flush=True)
         ends.append(l["start"] + d / used)
         chain = f"[{i}:a]" + (f"atempo={used:.4f}," if used > 1.0 else "") + f"adelay={int(l['start'] * 1000)}:all=1[a{i}]"
         filters.append(chain)

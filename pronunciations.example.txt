@@ -1,0 +1,17 @@
+# Pronunciation dictionary for vo. Copy to pronunciations.txt (git-ignored) and edit.
+#
+# One entry per line:   term = how to write it so the voice says it right
+# - Matches whole words, ignoring case. Multi-word terms work; longer terms win over shorter ones.
+# - Only the text sent to the voice is changed. Your script is untouched.
+# - Respell it the way you would say it to someone reading aloud: plain words, or syllables split with hyphens.
+# - These are respellings, not phonemes, so audition the result and adjust:
+#       echo "[0] Say the term in a sentence." | vo -o test.wav
+#
+# Files read automatically, later ones overriding earlier ones:
+#   pronunciations.txt beside the vo command, then pronunciations.txt in the current folder, then any -p FILE.
+
+SQL = sequel
+kubectl = cube control
+nginx = engine X
+Nguyen = win
+Worcestershire = Wooster-shur
