@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+my_voice.wav
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.mov
+clips/
+.DS_Store

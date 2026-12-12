@@ -1,0 +1,8 @@
+# Example script for vo. Lines starting with # are comments.
+# Each line of speech starts with [start] or [start-end]; times are m:ss.s or plain seconds.
+# A line with no end runs until the next one starts. Text can continue over several lines.
+
+[0:00.8-0:05.5] Reporting used to mean a week of copying numbers between spreadsheets.
+[0:06.0-0:11.5] Now the numbers arrive on their own, so your team starts the week with answers, not admin.
+[0:12.0] Anything unusual is flagged straight away, with the reason attached, so nobody has to go hunting.
+[0:19.0-0:23.0] You stay in control. You just stop doing the busywork.

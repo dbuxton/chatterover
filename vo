@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Wrapper so `vo` works from any folder, via a symlink on your PATH (see README).
+SRC="${BASH_SOURCE[0]}"
+while [ -L "$SRC" ]; do
+  D="$(cd -P "$(dirname "$SRC")" && pwd)"
+  SRC="$(readlink "$SRC")"
+  [[ "$SRC" != /* ]] && SRC="$D/$SRC"
+done
+DIR="$(cd -P "$(dirname "$SRC")" && pwd)"
+if [ -f "$DIR/.venv/bin/activate" ]; then . "$DIR/.venv/bin/activate"; fi
+export PYTORCH_ENABLE_MPS_FALLBACK=1   # let ops the Apple GPU lacks fall back to CPU instead of crashing
+exec python3 "$DIR/vo.py" "$@"
